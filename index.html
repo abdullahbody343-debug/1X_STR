@@ -16,7 +16,15 @@ h1{font-size:clamp(25px,5vw,40px);margin:0 0 8px}.hero p{color:#b7c1d0;margin:0}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}.game{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;min-height:150px;text-align:center}.game .icon{font-size:35px}.game h3{margin:8px 0 4px}.game p{margin:0;color:var(--muted);font-size:13px}
 button{border:0;border-radius:12px;padding:12px 17px;background:var(--gold);color:#171717;font-weight:800;cursor:pointer;font-size:15px}button.secondary{background:#293447;color:#f4f6fb;border:1px solid #3b4a60}button:disabled{opacity:.5;cursor:not-allowed}
 .auth,.playbox{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}.auth h2,.playbox h2{margin:0 0 12px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}input{width:100%;padding:13px;border-radius:10px;border:1px solid #3b4658;background:#0d121a;color:white;font-size:15px;min-width:0}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.status{margin-top:10px;color:#c3cfdd;font-size:14px;min-height:20px}.hidden{display:none!important}.gamebuttons{display:flex;gap:9px;flex-wrap:wrap}.foot{color:#778397;text-align:center;padding:28px 12px;font-size:12px}
-@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr}}@media(max-width:380px){.grid{grid-template-columns:1fr}}
+
+.crashgame{margin-top:20px;background:linear-gradient(145deg,#171f2d,#10151e);border:1px solid #344258;border-radius:18px;padding:20px}
+.crashstage{height:210px;border-radius:14px;background:radial-gradient(circle at 50% 100%,#263e55,#0b111a 70%);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;overflow:hidden;margin:12px 0}
+.crashmult{font-size:clamp(42px,10vw,64px);font-weight:900;color:#f4c542;direction:ltr}
+.crashplane{font-size:42px;transition:transform .2s}
+.crashcontrols{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.crashcontrols input{max-width:170px}
+.crashhint{color:#9aa5b5;font-size:13px;margin:8px 0}
+\n@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr}}@media(max-width:380px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -33,7 +41,22 @@ button{border:0;border-radius:12px;padding:12px 17px;background:var(--gold);colo
  <article class="game"><div class="icon">🍎</div><h3>APPLE</h3><p>تحدي التفاحة بمراحل تجريبية.</p></article>
  <article class="game"><div class="icon">🎯</div><h3>GUESSING</h3><p>خمن الرقم الصحيح في جولة قصيرة.</p></article>
 </section>
-<section class="auth" id="authPanel">
+
+<section class="crashgame" id="crashGame">
+ <h2>🚀 لعبة الطيارة — تجربة افتراضية</h2>
+ <p class="crashhint">جولة ترفيهية برصيد افتراضي فقط. نقطة توقف الجولة عشوائية ولا يمكن التنبؤ بها قبل انتهائها.</p>
+ <div class="crashstage">
+  <div class="crashplane" id="crashPlane">✈️</div>
+  <div class="crashmult" id="crashMultiplier">1.00x</div>
+  <div class="crashhint" id="crashMessage">اضغط «ابدأ الجولة» للعب</div>
+ </div>
+ <div class="crashcontrols">
+  <button id="crashStart">ابدأ الجولة</button>
+  <button class="secondary" id="crashStop" disabled>إيقاف الجولة</button>
+ </div>
+ <div class="status" id="crashResult" role="status"></div>
+</section>
+\n<section class="auth" id="authPanel">
  <h2>إنشاء حساب أو تسجيل الدخول</h2>
  <div class="fields"><input id="email" type="email" autocomplete="email" placeholder="البريد الإلكتروني"><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف على الأقل)"></div>
  <div class="actions"><button id="signupBtn">إنشاء حساب</button><button class="secondary" id="loginBtn">تسجيل الدخول</button></div>
@@ -112,5 +135,48 @@ function friendlyError(e) {
   return map[e.code] || ("حدث خطأ: " + (e.message || e.code));
 }
 </script>
-</body>
+
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const start = $("crashStart"), stop = $("crashStop");
+ if (!start || !stop) return;
+ let timer = null, active = false, multiplier = 1, crashAt = 0, startedAt = 0;
+ function finish(message) {
+   active = false; clearInterval(timer); timer = null;
+   start.disabled = false; stop.disabled = true;
+   $("crashMessage").textContent = message;
+   $("crashResult").textContent = message + " — نتيجة الجولة: " + multiplier.toFixed(2) + "x";
+ }
+ start.addEventListener("click", () => {
+   if (active) return;
+   active = true; multiplier = 1; startedAt = Date.now();
+   // قيمة نهاية عشوائية مخفية عن واجهة اللاعب وتُعرض فقط بعد انتهاء الجولة.
+   crashAt = 1 + Math.pow(Math.random(), 2) * 9;
+   $("crashMultiplier").textContent = "1.00x";
+   $("crashMessage").textContent = "الطيارة في الجو...";
+   $("crashResult").textContent = "";
+   $("crashPlane").style.transform = "translateY(0) rotate(-8deg)";
+   start.disabled = true; stop.disabled = false;
+   timer = setInterval(() => {
+     const elapsed = (Date.now() - startedAt) / 1000;
+     multiplier = Math.exp(elapsed * 0.22);
+     if (multiplier >= crashAt) {
+       multiplier = crashAt;
+       $("crashMultiplier").textContent = multiplier.toFixed(2) + "x";
+       finish("انتهت الجولة!");
+       $("crashPlane").style.transform = "translate(90px,-110px) rotate(35deg)";
+       return;
+     }
+     $("crashMultiplier").textContent = multiplier.toFixed(2) + "x";
+     $("crashPlane").style.transform = "translate(" + Math.min(elapsed * 15, 100) + "px,-" + Math.min(elapsed * 9, 65) + "px) rotate(-8deg)";
+   }, 50);
+ });
+ stop.addEventListener("click", () => {
+   if (!active) return;
+   finish("أوقفت الجولة بنفسك");
+ });
+})();
+</script>
+\n</body>
 </html>
